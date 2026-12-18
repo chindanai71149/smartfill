@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Smartfill — ดูขั้นตอนการโหลด</title>
+<style>
+  body{margin:0;min-height:100vh;display:grid;place-items:center;background:#f4f6f8;color:#111827;font-family:'Noto Sans Thai','Leelawadee UI','Segoe UI',Tahoma,sans-serif}
+  main{max-width:420px;margin:24px;padding:22px 20px;background:#fff;border:1px solid #d1d5db;border-radius:14px;line-height:1.6}
+  h1{margin:0 0 6px;font-size:19px}
+  p{margin:6px 0;font-size:15px;color:#334155}
+  .ok{margin-top:12px;font-size:13px;color:#15803d;font-weight:600}
+</style>
+</head>
+<body>
+<main>
+  <h1>📦 Smartfill — ดูขั้นตอนการโหลด</h1>
+  <p>สแกน <b>QR Code ท้ายใบโหลด</b> ด้วยกล้องมือถือ เพื่อดูวิธีโหลดแบบภาพเคลื่อนไหว</p>
+  <p>ข้อมูลการโหลดอยู่ใน QR เอง — ไม่ต้องต่อ Wi-Fi ของโรงงาน และไม่ต้องเข้าสู่ระบบ</p>
+  <p class="ok" id="st"></p>
+</main>
+<script>
+  // เปิดหน้านี้ครั้งเดียวตอนมีเน็ต → มือถือจำหน้าดูขั้นตอนไว้ ใช้ได้แม้ไม่มีเน็ต
+  try {
+    if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js')
+      .then(() => fetch('steps.html')).then(() => { document.getElementById('st').textContent = '✓ มือถือเครื่องนี้พร้อมดูขั้นตอนการโหลดแม้ไม่มีเน็ตแล้ว'; })
+      .catch(() => {});
+  } catch (e) {}
+</script>
+</body>
+</html>

@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>ขั้นตอนการโหลด — Smartfill</title>
+<!--
+  steps.html — หน้าดูขั้นตอนการโหลดบนมือถือ (เปิดจาก QR ท้ายใบโหลด)
+  ข้อมูลมาจาก api/share.php?a=get&t=รหัส · ดูได้อย่างเดียว ไม่ต้องเข้าสู่ระบบ
+  ภาพเคลื่อนไหว: กล่องของขั้นนั้นค่อย ๆ หล่นลงที่ (สี = ขั้นนี้ · เทา = วางไปแล้ว)
+-->
+<style>
+  :root{--ink:#111827;--muted:#64748b;--line:#d1d5db;--bg:#eef1f4;--brand:#111827;--accent:#2563eb}
+  *{box-sizing:border-box}
+  html,body{margin:0;background:#f4f6f8;color:var(--ink);font-family:'Noto Sans Thai','Leelawadee UI','Segoe UI',Tahoma,sans-serif;-webkit-text-size-adjust:100%}
+  body{min-height:100vh;display:flex;flex-direction:column}
+  header{background:var(--brand);color:#fff;padding:10px 14px 9px}
+  header h1{margin:0;font-size:16px;font-weight:700;letter-spacing:.2px}
+  header p{margin:2px 0 0;font-size:12.5px;color:#cbd5e1}
+  main{flex:1;display:flex;flex-direction:column;max-width:720px;width:100%;margin:0 auto;padding-bottom:96px}
+  .groups{display:flex;gap:6px;padding:8px 10px 0;background:#fff;overflow-x:auto;-webkit-overflow-scrolling:touch}
+  .groups button{flex:none;font:inherit;font-size:14px;font-weight:700;border:0;border-radius:999px;padding:7px 14px;background:#eef1f5;color:#334155;cursor:pointer;white-space:nowrap}
+  .groups button.on{background:var(--brand);color:#fff}
+  .groups:not(.hidden) + .tabs.hidden{display:block!important;height:8px;padding:0;border-bottom:1px solid var(--line)}
+  .tabs{display:flex;gap:6px;padding:8px 10px;background:#fff;border-bottom:1px solid var(--line);overflow-x:auto}
+  .tabs button{flex:1;min-width:0;font:inherit;border:1.5px solid var(--line);background:#fff;border-radius:10px;padding:6px 8px;text-align:center;cursor:pointer;color:var(--ink)}
+  .tabs button b{display:block;font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .tabs button small{display:block;font-size:11.5px;color:var(--muted)}
+  .tabs button.on{border-color:var(--accent);background:#eff6ff}
+  .tabs button.on b{color:var(--accent)}
+  .stage{position:relative;background:var(--bg);border-bottom:1px solid var(--line)}
+  canvas{display:block;width:100%;height:auto;touch-action:manipulation}
+  .stepbar{display:flex;align-items:center;gap:10px;padding:10px 14px 6px}
+  .stepno{background:var(--brand);color:#fff;border-radius:8px;padding:4px 12px;font-weight:700;font-size:15px;white-space:nowrap}
+  .stepno b{font-size:22px;margin-left:4px}
+  .stepof{color:var(--muted);font-size:13px}
+  .dots{display:flex;gap:3px;padding:0 14px 8px;flex-wrap:wrap}
+  .dots button{flex:1 1 14px;min-width:10px;height:8px;border:0;border-radius:4px;background:#d6dbe1;padding:0;cursor:pointer}
+  .dots button.done{background:#94a3b8}
+  .dots button.cur{background:var(--accent)}
+  .card{margin:4px 12px 0;background:#fff;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+  .items{padding:10px 14px 6px;border-bottom:1px solid #e5e7eb}
+  .it{display:flex;flex-wrap:wrap;align-items:center;font-size:17px;line-height:1.4;padding:2px 0}
+  .it i{width:18px;height:18px;border:1px solid rgba(0,0,0,.35);margin-right:9px;flex:none;border-radius:3px}
+  .it b{font-weight:700}
+  .it span{margin-left:auto;font-weight:700;white-space:nowrap}
+  .it em{flex-basis:100%;padding-left:27px;font-style:normal;font-size:13px;font-weight:600;color:#b45309}
+  .where{padding:9px 14px 11px}
+  .where b{display:block;font-size:16px}
+  .where span{display:block;font-size:14px;color:#1f2937;margin-top:1px}
+  .ord{margin-top:6px;font-size:13.5px;font-weight:600;color:#b45309}
+  .rule{margin:10px 12px 0;font-size:12.5px;color:var(--muted);line-height:1.5}
+  .rule b{color:#334155}
+  .ctrl{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);padding:10px 12px calc(10px + env(safe-area-inset-bottom));display:flex;gap:8px;justify-content:center;box-shadow:0 -4px 14px rgba(15,23,42,.06)}
+  .ctrl button{font:inherit;font-size:15px;font-weight:600;border-radius:10px;border:1px solid var(--line);background:#fff;color:var(--ink);padding:12px 10px;flex:1;max-width:200px;cursor:pointer}
+  .ctrl button.main{background:var(--accent);border-color:var(--accent);color:#fff;flex:1.3}
+  .ctrl button:disabled{opacity:.4}
+  .msg{margin:40px 18px;padding:18px;background:#fff;border:1px solid var(--line);border-radius:12px;font-size:15px;line-height:1.6}
+  .msg b{display:block;font-size:17px;margin-bottom:4px}
+  .hidden{display:none!important}
+</style>
+</head>
+<body>
+<header><h1 id="hTitle">ขั้นตอนการโหลด</h1><p id="hSub">กำลังโหลด…</p></header>
+<main id="main">
+  <nav class="groups hidden" id="groups" aria-label="เลือก Truck / ตู้"></nav>
+  <nav class="tabs hidden" id="tabs" aria-label="เลือกคัน"></nav>
+  <div class="stage"><canvas id="cv" aria-label="รูปตู้ / รถ แสดงกล่องที่ต้องวาง"></canvas></div>
+  <div class="stepbar"><div class="stepno">ขั้นที่<b id="sNo">–</b></div><div class="stepof" id="sOf"></div></div>
+  <div class="dots" id="dots"></div>
+  <div class="card"><div class="items" id="items"></div><div class="where" id="where"></div></div>
+  <p class="rule" id="rule">วางจาก<b>หัวรถออกมาทางประตู</b> · แต่ละแถววางจาก<b>ผนังขวาไปซ้าย</b> · จาก<b>ล่างขึ้นบน</b> (ยืนที่ประตูมองเข้าไป) · ในรูป สี = วางขั้นนี้ · เทา = วางไปแล้ว</p>
+</main>
+<div class="ctrl" id="ctrl">
+  <button type="button" id="bPrev">◀ ก่อนหน้า</button>
+  <button type="button" id="bPlay" class="main">▶ เล่นทั้งหมด</button>
+  <button type="button" id="bNext">ถัดไป ▶</button>
+</div>
+<script>
+(function () {
+  'use strict';
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const fail = (title, txt) => {
+    $('main').innerHTML = `<div class="msg"><b>${esc(title)}</b>${esc(txt)}</div>`;
+    $('ctrl').classList.add('hidden');
+    $('hSub').textContent = '';
+  };
+  // จำหน้านี้ไว้ในมือถือ (เปิดครั้งต่อไปได้แม้ไม่มีเน็ต) — ทำได้เฉพาะเว็บ https หรือ localhost
+  try { if ('serviceWorker' in navigator && (location.protocol === 'https:' || /^(localhost|127\.0\.0\.1)$/.test(location.hostname))) navigator.serviceWorker.register('sw.js').catch(() => {}); } catch (e) { /* ข้าม */ }
+  const tok = new URLSearchParams(location.search).get('t') || '';
+  const zEmb = (location.hash.match(/[#&]z=([A-Za-z0-9_-]+)/) || [])[1] || '';          // แบบเก่า: base64url
+  const yEmb = (location.hash.match(/[#&]y=([0-9A-Z$*+\-./:]+)/) || [])[1] || '';     // แบบใหม่: base43 (QR แน่นกว่า)
+  if (!zEmb && !yEmb && !/^[a-f0-9]{24}$/.test(tok)) { fail('ลิงก์ไม่ถูกต้อง', 'สแกน QR Code ท้ายใบโหลดอีกครั้ง'); return; }
+
+  let D = null, boxes = [], order = [], stepOf = [], S = 0, t0 = 0, playing = false, raf = 0, waitUntil = 0;
+  const cv = $('cv'), g = cv.getContext('2d');
+  const VW = 520, VH = 300;                                             // ขนาดรูป (หน่วยภายใน) · ขยายตามความกว้างจอ
+  let P = null;
+
+  if (zEmb || yEmb) {                                                // ข้อมูลอยู่ใน QR เอง (เปิดโปรแกรมแบบไม่มี server)
+    unpack(zEmb || yEmb, !!yEmb).then(l => start(l, l.start)).catch(() => fail('เปิดขั้นตอนการโหลดไม่ได้', 'ข้อมูลใน QR ไม่ครบ — สแกนใหม่ให้ชัด ๆ หรือลองใช้ Chrome / Safari รุ่นใหม่'));
+  } else {
+    fetch(`api/share.php?a=get&t=${tok}`, { cache: 'no-store' })
+      .then(r => r.json())
+      .then(async j => {
+        if (!j || !j.ok) throw new Error((j && j.error) || 'เปิดข้อมูลไม่ได้');
+        if (j.data && j.data.z) { const l = await unpack(j.data.z); start(l, l.start); }       // แบบใหม่: ข้อมูลชุดเดียวกับใน QR
+        else start(j.data && j.data.units ? j.data.units : [j.data], 0);                       // แบบเก่า (ปริ้นก่อนหน้า)
+      })
+      .catch(e => fail('เปิดขั้นตอนการโหลดไม่ได้', (e && e.message && !/JSON|fetch/i.test(e.message)) ? e.message : 'ตรวจว่ามือถือต่อ Wi-Fi เดียวกับคอมที่เปิดโปรแกรม แล้วสแกนใหม่'));
+  }
+  /** ถอดข้อมูลจาก QR: base64url → คลายการบีบอัด → แปลงกลับเป็นรูปแบบเดียวกับที่ได้จาก server */
+  async function unpack(z, is43) {
+    let u8;
+    if (is43) {                                                        // base43: ทุก 3 ตัว = 2 ไบต์ (ท้าย 2 ตัว = 1 ไบต์)
+      const A = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ$*+-./:', v = c => A.indexOf(c), out = [];
+      for (let i = 0; i < z.length; i += 3) {
+        if (i + 2 < z.length) { const n = v(z[i]) + v(z[i + 1]) * 43 + v(z[i + 2]) * 1849; out.push(n >> 8, n & 255); }
+        else out.push(v(z[i]) + v(z[i + 1]) * 43);
+      }
+      u8 = new Uint8Array(out);
+    } else {
+      const bin = atob(z.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((z.length + 3) % 4));
+      u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+    }
+    const ds = new Blob([u8]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
+    const o0 = JSON.parse(await new Response(ds).text());
+    const list = o0.v >= 4 ? (o0.us || []).map(u => one({ ...u, v: 3 })) : [one(o0)];   // v4 = หลายคันใน QR เดียว
+    list.start = +o0.st || 0;
+    return list;
+  }
+  function one(o) {
+    const cm = v => v / 10, types = {}, colOf = {};
+    (o.t || []).forEach(([code, col], k) => { types[k] = [code, col]; colOf[code] = col; });
+    const boxes = []; let x = 0, y = 0, z2 = 0;
+    for (let i = 0; i + 6 < o.b.length; i += 7) { x += o.b[i]; y += o.b[i + 1]; z2 += o.b[i + 2]; boxes.push([cm(x), cm(y), cm(z2), cm(o.b[i + 3]), cm(o.b[i + 4]), cm(o.b[i + 5]), o.b[i + 6]]); }
+    let from = 0;
+    const D0 = { unit: o.u, vname: o.n, doc: o.d, ref: o.r, L: cm(o.L), W: cm(o.W), H: cm(o.H), types, boxes };
+    if (o.v >= 3) { D0.steps = (o.s || []).map(to => { const st = { from, to }; from = to; return st; }); deriveSteps(D0); }
+    else D0.steps = (o.s || []).map(([to, items, depth, line2, ord]) => { const st = { from, to, items: items.map(([code, n, note]) => [code, colOf[code] || '#999999', n, note]), depth, line2, ord }; from = to; return st; });
+    return D0;
+  }
+  /** ข้อความแต่ละขั้น (เหมือนใบโหลดทุกตัวอักษร): รุ่น + จำนวน + วางตรงไหน · ระยะจากหัวรถ · ชิดผนัง / บนพื้น / ซ้อนกี่ชั้น · ลำดับที่ต่างจากกฎปกติ */
+  function deriveSteps(D0) {
+    const W = D0.W, Hb = D0.H, fmtCm = n => (Math.round(n * 10) / 10).toLocaleString('th-TH');
+    const ov = (a0, a1, b0, b1) => Math.min(a1, b1) - Math.max(a0, b0) > 1;
+    const B = D0.boxes.map(a => ({ x: a[0], y: a[1], z: a[2], dx: a[3], dy: a[4], dz: a[5], t: a[6] }));
+    const codeOf = t => (D0.types[t] || [''])[0], colorOf = t => (D0.types[t] || [0, '#999999'])[1];
+    const photoPos = bs => {
+      let x0 = 1e9, x1 = 0, z0 = 1e9, z1 = 0, y0 = 1e9, top = 0;
+      for (const b of bs) { x0 = Math.min(x0, b.x); x1 = Math.max(x1, b.x + b.dx); z0 = Math.min(z0, b.z); z1 = Math.max(z1, b.z + b.dz); y0 = Math.min(y0, b.y); top = Math.max(top, b.y + b.dy); }
+      const m = v => (v / 100).toFixed(1);
+      const side = (z0 < 2 && z1 > W - 2) || z1 - z0 >= W * 0.85 ? 'เต็มความกว้าง' : z0 < 2 ? 'ชิดผนังขวา' : z1 > W - 2 ? 'ชิดผนังซ้าย' : 'ตรงกลาง';
+      const col = new Map();
+      for (const b of bs) { const k = Math.round(b.x) + ',' + Math.round(b.z); col.set(k, (col.get(k) || 0) + 1); }
+      const levels = Math.max(1, ...col.values());
+      const floor = bs.some(b => b.y < 0.5);
+      const onTop = bs.some(b => b.y >= 0.5 && !bs.some(c => c !== b && Math.abs(c.y + c.dy - b.y) < 0.5 && ov(b.x, b.x + b.dx, c.x, c.x + c.dx) && ov(b.z, b.z + b.dz, c.z, c.z + c.dz)));
+      const on = floor && onTop ? 'วางบนพื้น + บนกองเดิม' : floor ? 'วางบนพื้น' : `วางบนกองเดิม (สูงจากพื้น ${fmtCm(y0)} ซม.)`;
+      return { depth: x0 < 2 ? `ชิดหัวรถ (0.0 – ${m(x1)} ม.)` : `ห่างหัวรถ ${m(x0)} – ${m(x1)} ม.`, side, on, layers: levels > 1 ? `ซ้อน ${levels} ชั้น` : 'ชั้นเดียว', heap: top > Hb + 0.5 };
+    };
+    for (const st of D0.steps) {
+      const bs = B.slice(st.from, st.to);
+      const cnt = new Map(); for (const b of bs) cnt.set(b.t, (cnt.get(b.t) || 0) + 1);
+      const ents = [...cnt.entries()].sort((p, q) => q[1] - p[1]);
+      const noteOf = id => {
+        if (ents.length < 2) return '';
+        const bt = bs.filter(b => b.t === id), under = new Set();
+        for (const b of bt) if (b.y > 0.5) for (const c of bs) if (c.t !== id && Math.abs(c.y + c.dy - b.y) < 0.5 && ov(b.x, b.x + b.dx, c.x, c.x + c.dx) && ov(b.z, b.z + b.dz, c.z, c.z + c.dz)) under.add(c.t);
+        if (under.size) return `วางทับบน ${[...under].map(codeOf).join(', ')}`;
+        const sd = photoPos(bt).side;
+        return sd === 'เต็มความกว้าง' ? '' : sd;
+      };
+      const p = photoPos(bs);
+      // กอง (ตำแหน่งพื้นเดียวกัน) ตามลำดับโหลด → ลำดับที่ไม่ใช่ "ผนังขวาไปซ้าย" บอกในขั้นนั้น
+      const stacks = [], ovA = (q, b) => Math.max(0, Math.min(q.x + q.dx, b.x + b.dx) - Math.max(q.x, b.x)) * Math.max(0, Math.min(q.z + q.dz, b.z + b.dz) - Math.max(q.z, b.z));
+      for (const b of bs) { const s0 = stacks.find(q => ovA(q, b) >= 0.5 * Math.min(q.dx * q.dz, b.dx * b.dz)); if (!s0) stacks.push({ x: b.x, z: b.z, dx: b.dx, dz: b.dz }); }
+      let ord = '';
+      if (stacks.length > 1) {
+        const cz = q => q.z + q.dz / 2, sideOf = z => (z < W / 3 ? 'ผนังขวา' : z > W * 2 / 3 ? 'ผนังซ้าย' : 'ตรงกลาง'), a = stacks[0];
+        const row = stacks.filter(q => Math.min(q.x + q.dx, a.x + a.dx) - Math.max(q.x, a.x) >= 0.5 * Math.min(q.dx, a.dx));
+        if (row.length > 1) {
+          const dz = cz(row[row.length - 1]) - cz(a);
+          if (Math.abs(dz) >= 1) { const dir = dz > 0 ? 'ไปทางซ้าย' : 'ไปทางขวา'; if (!(sideOf(cz(a)) === 'ผนังขวา' && dir === 'ไปทางซ้าย')) ord = `ขั้นนี้เริ่มจาก${sideOf(cz(a))} ${dir}`; }
+        }
+      }
+      st.items = ents.map(([id, n]) => [codeOf(id), colorOf(id), n, noteOf(id)]);
+      st.depth = p.depth;
+      st.line2 = [p.side, p.on, p.layers].join(' · ') + (p.heap ? ' · เทินเกินผนัง' : '');
+      st.ord = ord;
+    }
+  }
+
+  let UNITS = [], U = 0, GROUPS = [];
+  const grpOf = d => (/ – /.test(d.unit || '') ? d.unit.split(' – ')[0] : d.unit) || 'คัน';
+  const subOf = d => (/ – /.test(d.unit || '') ? d.unit.split(' – ').slice(1).join(' – ') : d.unit) || 'คัน';
+  /** หลาย Truck / ตู้ ในไฟล์เดียว → แถวบน = เลือก Truck / ตู้ · แถวล่าง = เลือกคัน (ตัวแม่ / หางพ่วง / คันที่ 3) */
+  function start(list, startIdx) {
+    UNITS = (list || []).filter(d => d && (d.steps || []).length);
+    if (!UNITS.length) { fail('ไม่มีขั้นตอนการโหลด', 'สแกน QR Code ท้ายใบโหลดอีกครั้ง'); return; }
+    window.__units = UNITS;
+    GROUPS = [];
+    UNITS.forEach((d, k) => { const g = grpOf(d); let G = GROUPS.find(x => x.name === g); if (!G) GROUPS.push(G = { name: g, idx: [] }); G.idx.push(k); });
+    if (GROUPS.length > 1) {
+      $('groups').innerHTML = GROUPS.map((G, gi) => `<button type="button" data-g="${gi}">${esc(G.name)}</button>`).join('');
+      $('groups').classList.remove('hidden');
+      $('groups').addEventListener('click', e => { const b = e.target.closest('button'); if (b) useUnit(GROUPS[+b.dataset.g].idx[0]); });
+    }
+    $('tabs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) useUnit(+b.dataset.u); });
+    $('dots').addEventListener('click', e => { const b = e.target.closest('button'); if (b) go(+b.dataset.k, false); });
+    $('bPrev').onclick = () => go(S - 1, false);
+    $('bNext').onclick = () => go(S + 1, false);
+    $('bPlay').onclick = () => { if (playing) { playing = false; setPlay(); } else { playing = true; setPlay(); if (S >= D.steps.length - 1 && animDone()) go(0, true); else if (animDone()) go(S + 1, true); } };
+    window.addEventListener('resize', () => { setupView(); draw(performance.now()); });
+    useUnit(Math.min(Math.max(0, +startIdx || 0), UNITS.length - 1));
+  }
+  function useUnit(k) {
+    U = k; const d = UNITS[k];
+    D = d;
+    window.__steps = d.steps;                                         // ให้ตรวจสอบได้ (ข้อความแต่ละขั้น)
+    const gi = Math.max(0, GROUPS.findIndex(G => G.idx.includes(k))), G = GROUPS[gi];
+    document.title = `ขั้นตอนการโหลด — ${d.unit || ''}`;
+    $('hTitle').textContent = `ขั้นตอนการโหลด · ${G.idx.length > 1 ? G.name : d.unit || ''}`;
+    $('hSub').textContent = [d.vname, d.doc, d.ref].filter(Boolean).join(' · ');
+    [...$('groups').children].forEach((b, i) => b.classList.toggle('on', i === gi));
+    if (G.idx.length > 1) {
+      $('tabs').innerHTML = G.idx.map(u => `<button type="button" data-u="${u}" class="${u === k ? 'on' : ''}"><b>${esc(subOf(UNITS[u]))}</b><small>${UNITS[u].boxes.length} กล่อง · ${UNITS[u].steps.length} ขั้น</small></button>`).join('');
+      $('tabs').classList.remove('hidden');
+    } else $('tabs').classList.add('hidden');
+    boxes = (d.boxes || []).map(a => ({ x: a[0], y: a[1], z: a[2], dx: a[3], dy: a[4], dz: a[5], t: a[6] }));
+    stepOf = new Array(boxes.length).fill(0);
+    (d.steps || []).forEach((st, j) => { for (let i = st.from; i < st.to; i++) stepOf[i] = j; });
+    setupView();
+    order = paintOrder();
+    $('dots').innerHTML = (d.steps || []).map((_, j) => `<button type="button" data-k="${j}" aria-label="ขั้นที่ ${j + 1}"></button>`).join('');
+    playing = false;
+    go(0, false);
+  }
+
+  // ---------- มุมมอง: มุมเฉียงแบบเดียวกับใบโหลด (มองจากบน-หน้า-ขวา) ----------
+  function setupView() {
+    const dpr = Math.min(3, window.devicePixelRatio || 1), cssW = Math.min(cv.parentNode.clientWidth || VW, 720);
+    cv.width = Math.round(cssW * dpr); cv.height = Math.round(cssW * VH / VW * dpr);
+    const sc = cv.width / VW;
+    g.setTransform(sc, 0, 0, sc, 0, 0);
+    const L = D.L, W = D.W, H = D.H, top = Math.max(H, ...boxes.map(b => b.y + b.dy), 1);
+    const cs = Math.cos(Math.PI / 6), sn = Math.sin(Math.PI / 6);
+    const P0 = (x, y, z) => [(x - z) * cs, (x + z) * sn - y];
+    const ext = [[0, 0, 0], [L, 0, 0], [0, 0, W], [L, 0, W], [0, top, 0], [L, top, 0], [0, top, W], [L, top, W]].map(p => P0(...p));
+    const minX = Math.min(...ext.map(p => p[0])), maxX = Math.max(...ext.map(p => p[0])), minY = Math.min(...ext.map(p => p[1])), maxY = Math.max(...ext.map(p => p[1]));
+    const pad = { l: 58, r: 58, t: 22, b: 30 };
+    const k = Math.min((VW - pad.l - pad.r) / (maxX - minX), (VH - pad.t - pad.b) / (maxY - minY));
+    const ox = pad.l + (VW - pad.l - pad.r - (maxX - minX) * k) / 2, oy = pad.t + (VH - pad.t - pad.b - (maxY - minY) * k) / 2;
+    P = (x, y, z) => { const [a, b] = P0(x, y, z); return [ox + (a - minX) * k, oy + (b - minY) * k]; };
+  }
+  // ลำดับวาด หลัง → หน้า (กล่องที่อยู่หลังอีกกล่องตามแกนใดแกนหนึ่ง วาดก่อน) — วิธีเดียวกับใบโหลด
+  function paintOrder() {
+    const E = 1e-6, n = boxes.length;
+    for (const b of boxes) { b.x2 = b.x + b.dx; b.y2 = b.y + b.dy; b.z2 = b.z + b.dz; b.key = b.x + b.z + b.y; }
+    const sc = boxes.map(b => { const q = [P(b.x, b.y, b.z2), P(b.x2, b.y, b.z2), P(b.x2, b.y, b.z), P(b.x2, b.y2, b.z), P(b.x, b.y2, b.z), P(b.x, b.y2, b.z2)];
+      return [Math.min(...q.map(p => p[0])), Math.max(...q.map(p => p[0])), Math.min(...q.map(p => p[1])), Math.max(...q.map(p => p[1]))]; });
+    const behind = (a, b) => a.x2 <= b.x + E || a.z2 <= b.z + E || a.y2 <= b.y + E;
+    const out = Array.from({ length: n }, () => []), indeg = new Array(n).fill(0);
+    for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) {
+      const s1 = sc[i], s2 = sc[j];
+      if (s1[1] <= s2[0] + 0.5 || s2[1] <= s1[0] + 0.5 || s1[3] <= s2[2] + 0.5 || s2[3] <= s1[2] + 0.5) continue;
+      const ij = behind(boxes[i], boxes[j]), ji = behind(boxes[j], boxes[i]);
+      if (ij && !ji) { out[i].push(j); indeg[j]++; } else if (ji && !ij) { out[j].push(i); indeg[i]++; }
+    }
+    const res = [], done = new Array(n).fill(false); let ready = [];
+    for (let i = 0; i < n; i++) if (!indeg[i]) ready.push(i);
+    while (res.length < n) {
+      if (!ready.length) { let m = -1; for (let i = 0; i < n; i++) if (!done[i] && (m < 0 || boxes[i].key < boxes[m].key)) m = i; ready.push(m); }
+      ready.sort((a, b) => boxes[a].key - boxes[b].key || boxes[a].y - boxes[b].y);
+      const i = ready.shift();
+      if (done[i]) continue;
+      done[i] = true; res.push(i);
+      for (const j of out[i]) if (!done[j] && --indeg[j] === 0) ready.push(j);
+    }
+    return res;
+  }
+
+  // ---------- ภาพเคลื่อนไหว ----------
+  const DROP = 420;                                                      // เวลาหล่นต่อกล่อง (ms)
+  const stepDur = k => { const st = D.steps[k]; const n = st.to - st.from; return Math.min(4200, Math.max(1400, n * 70)) ; };
+  const appearAt = i => { const st = D.steps[stepOf[i]]; const n = Math.max(1, st.to - st.from); return ((i - st.from) / n) * (stepDur(stepOf[i]) - DROP); };
+  const animDone = () => performance.now() - t0 >= stepDur(S);
+  function go(k, keepPlaying) {
+    if (!D || !D.steps.length) return;
+    k = Math.max(0, Math.min(D.steps.length - 1, k));
+    S = k; t0 = performance.now(); waitUntil = 0;
+    if (!keepPlaying) { playing = false; setPlay(); }
+    info();
+    cancelAnimationFrame(raf); raf = requestAnimationFrame(tick);
+  }
+  function tick(now) {
+    draw(now);
+    const el = now - t0;
+    if (el < stepDur(S)) { raf = requestAnimationFrame(tick); return; }
+    if (playing) {
+      if (!waitUntil) waitUntil = now + 1300;                          // พักดูขั้นนี้ก่อนไปขั้นถัดไป
+      if (now < waitUntil) { raf = requestAnimationFrame(tick); return; }
+      if (S < D.steps.length - 1) { go(S + 1, true); return; }
+      if (U < UNITS.length - 1) { useUnit(U + 1); playing = true; setPlay(); return; }   // เล่นต่อคันถัดไป
+      playing = false; setPlay();
+    }
+  }
+  function setPlay() {
+    const last = D && S >= D.steps.length - 1;
+    $('bPlay').textContent = playing ? '⏸ หยุด' : (last ? '↺ เล่นใหม่' : '▶ เล่นทั้งหมด');
+    $('bPrev').disabled = S <= 0; $('bNext').disabled = !D || S >= D.steps.length - 1;
+  }
+  function info() {
+    const st = D.steps[S];
+    $('sNo').textContent = S + 1;
+    $('sOf').textContent = `จาก ${D.steps.length} ขั้น · ${st.to - st.from} กล่อง`;
+    $('items').innerHTML = st.items.map(([code, col, n, note]) => `<div class="it"><i style="background:${esc(col)}"></i><b>${esc(code)}</b><span>${n} กล่อง</span>${note ? `<em>${esc(note)}</em>` : ''}</div>`).join('');
+    $('where').innerHTML = `<b>${esc(st.depth)}</b><span>${esc(st.line2)}</span>${st.ord ? `<div class="ord">⚠ ${esc(st.ord)}</div>` : ''}`;
+    [...$('dots').children].forEach((b, k) => { b.className = k === S ? 'cur' : k < S ? 'done' : ''; });
+    setPlay();
+  }
+
+  // ---------- วาด ----------
+  const rgb = hex => { const n = parseInt(String(hex || '#999').replace('#', '').slice(0, 6), 16); const v = Number.isFinite(n) ? n : 0x999999; return [(v >> 16) & 255, (v >> 8) & 255, v & 255]; };
+  const shade = (hex, f) => { const q = rgb(hex).map(v => Math.max(0, Math.min(255, Math.round(f > 1 ? v + (255 - v) * (f - 1) * 1.6 : v * f)))); return `rgb(${q[0]},${q[1]},${q[2]})`; };
+  const poly = (ps, fill, stroke, lw = 1) => { g.beginPath(); ps.forEach((p, i) => (i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]))); g.closePath(); if (fill) { g.fillStyle = fill; g.fill(); } if (stroke) { g.strokeStyle = stroke; g.lineWidth = lw; g.stroke(); } };
+  const line = (a, b, col, lw = 1) => { g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.strokeStyle = col; g.lineWidth = lw; g.stroke(); };
+  const GRAY = '#cfd5dc';
+  function draw(now) {
+    const L = D.L, W = D.W, H = D.H, el = now - t0, curFrom = D.steps[S].from, curTo = D.steps[S].to;
+    g.fillStyle = '#eef1f4'; g.fillRect(0, 0, VW, VH);
+    // พื้นไม้ + ผนังหลัง / ผนังหัวรถ
+    poly([P(0, 0, 0), P(L, 0, 0), P(L, 0, W), P(0, 0, W)], '#b98b5b');
+    { const nP = Math.max(4, Math.round(W / 28)); for (let i = 1; i < nP; i++) { const z = W * i / nP; line(P(0, 0, z), P(L, 0, z), 'rgba(90,60,30,.45)', 0.6); } }
+    poly([P(0, 0, 0), P(L, 0, 0), P(L, H, 0), P(0, H, 0)], '#bac6d0');
+    poly([P(0, 0, 0), P(0, 0, W), P(0, H, W), P(0, H, 0)], '#a3b0bc');
+    for (let x = 25; x < L - 1; x += 25) line(P(x, 0, 0), P(x, H, 0), 'rgba(255,255,255,.5)', 0.6);
+    line(P(0, H, 0), P(L, H, 0), '#5d6d7c', 2); line(P(0, H, 0), P(0, H, W), '#5d6d7c', 2); line(P(0, 0, 0), P(0, H, 0), '#56636f', 2.2);
+    // กล่อง: ขั้นก่อนหน้า = เทา · ขั้นนี้ = สีรุ่น (หล่นลงทีละกล่อง) · ขั้นถัดไป = ยังไม่แสดง
+    for (const i of order) {
+      if (i >= curTo) continue;
+      const b = boxes[i]; let lift = 0, alpha = 1, col = GRAY;
+      if (i >= curFrom) {
+        const t = el - appearAt(i);
+        if (t < 0) continue;
+        const p = Math.min(1, t / DROP), e = 1 - Math.pow(1 - p, 3);
+        lift = (1 - e) * Math.max(40, H * 0.35); alpha = Math.min(1, p * 2.2);
+        col = (D.types[b.t] && D.types[b.t][1]) || '#999999';
+      }
+      g.globalAlpha = alpha;
+      const y = b.y + lift, y2 = y + b.dy, edge = shade(col, 0.55);
+      poly([P(b.x, y, b.z2), P(b.x2, y, b.z2), P(b.x2, y2, b.z2), P(b.x, y2, b.z2)], shade(col, 0.96), edge, 0.5);
+      poly([P(b.x2, y, b.z), P(b.x2, y, b.z2), P(b.x2, y2, b.z2), P(b.x2, y2, b.z)], shade(col, 0.7), edge, 0.5);
+      poly([P(b.x, y2, b.z), P(b.x2, y2, b.z), P(b.x2, y2, b.z2), P(b.x, y2, b.z2)], shade(col, 1.14), edge, 0.5);
+      g.globalAlpha = 1;
+    }
+    // โครงตู้ด้านหน้า (โปร่ง) + ป้ายหัวรถ / ประตู
+    const fr = 'rgba(70,86,102,.75)';
+    line(P(0, 0, W), P(L, 0, W), '#4f5d6a', 2.2); line(P(L, 0, 0), P(L, 0, W), '#4f5d6a', 2.2);
+    line(P(L, 0, W), P(L, H, W), fr, 2); line(P(0, H, W), P(L, H, W), fr, 1.4); line(P(L, H, 0), P(L, H, W), fr, 1.4); line(P(0, 0, W), P(0, H, W), fr, 1.4);
+    g.font = 'bold 13px "Noto Sans Thai","Leelawadee UI",Tahoma,sans-serif'; g.textBaseline = 'middle';
+    const lab = (txt, p, align) => { g.textAlign = align; g.lineWidth = 3; g.strokeStyle = 'rgba(238,241,244,.95)'; g.strokeText(txt, p[0], p[1]); g.fillStyle = '#1f2b36'; g.fillText(txt, p[0], p[1]); };
+    const a = P(0, 0, W), b = P(L, 0, W);
+    lab('◀ หัวรถ', [a[0] - 6, a[1] - 14], 'right');
+    lab('ประตู ▶', [b[0] + 4, b[1] + 14], 'left');
+  }
+})();
+</script>
+</body>
+</html>
